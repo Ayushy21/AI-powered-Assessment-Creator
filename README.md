@@ -11,7 +11,7 @@ VedaAI is a full-stack web application that leverages **Google Gemini AI** to au
 - **🤖 AI-Powered Generation** — Uses Google Gemini 1.5 Flash to create structured, pedagogically sound question papers
 - **📝 Multiple Question Types** — MCQ, Short Answer, Long Answer, True/False, Fill-in-the-Blanks
 - **📊 Customizable Assessments** — Set title, subject, grade, marks, difficulty, and number of questions
-- **📄 File Upload Support** — Upload reference material (PDF, DOC, TXT) to generate context-aware questions
+- **📄 File Upload Support** — Upload TXT reference material for context-aware questions. The upload endpoint also accepts PDF and Word MIME types, but currently decodes every buffer as UTF-8 rather than extracting binary document text; reliable PDF/Word parsing is not implemented. Uploads are limited to 10 MB.
 - **⚡ Real-time Progress** — Live status updates via WebSocket while the paper is being generated
 - **🗂️ Dashboard** — View all created assessments with stats and status tracking
 - **📥 PDF Export** — Download generated papers as formatted PDFs
@@ -84,7 +84,7 @@ AI-powered-Assessment-Creator/
 
 ### Prerequisites
 
-- **Node.js** v18 or higher
+- **Node.js** v20.19 or higher (a compatible Node 22 release recommended)
 - **MongoDB** (local or Atlas)
 - **Redis** (local or cloud)
 - **Google Gemini API Key** — [Get one here](https://aistudio.google.com/apikey)
@@ -100,9 +100,21 @@ cd AI-powered-Assessment-Creator
 
 ```bash
 cd server
-npm install
+npm ci
 ```
 
+Create a local `server/.env` file with your own values:
+
+```dotenv
+PORT=5000
+CLIENT_URL=http://localhost:3000
+MONGODB_URI=mongodb://localhost:27017/vedaai
+REDIS_HOST=localhost
+REDIS_PORT=6379
+GEMINI_API_KEY=your_api_key_here
+```
+
+Start MongoDB and Redis first. For a hosted Redis instance, set `REDIS_URL` instead of the local host/port (it takes precedence). Use the provider connection string, including `rediss://` for TLS when required. Keep credentials server-side; do not commit them or expose them in frontend code.
 
 Start the server:
 
@@ -113,14 +125,17 @@ npm run dev
 ### 3. Set up the frontend
 
 ```bash
+# In a separate terminal, from the repository root
 cd client
-npm install
+npm ci
 npm run dev
 ```
 
 ### 4. Open in browser
 
-Navigate to **http://localhost:3100** and start creating assessments!
+Navigate to **http://localhost:3000**. The frontend defaults to `http://localhost:5000/api` for REST and `http://localhost:5000` for Socket.IO. If using another backend address, set `NEXT_PUBLIC_API_URL` and `NEXT_PUBLIC_SOCKET_URL` in the client environment; match the server's `CLIENT_URL` to the actual frontend origin.
+
+Check `http://localhost:5000/api/health` for an HTTP 200 with `status: ok`. This confirms that the HTTP server responds, not that Gemini or the queue can generate an assessment. Try a small synthetic assignment and confirm generation reaches completed or displays the failure. These are manual checks, not recorded test results.
 
 ---
 
